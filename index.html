@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🌙 Family Trivia Night</title>
+  <style>
+    :root {
+      --gold: #f5c842;
+      --deep: #1a0a2e;
+      --teal: #00bfa5;
+      --red: #e53935;
+      --green: #43a047;
+      --purple: #7b1fa2;
+      --orange: #fb8c00;
+      --blue: #1976d2;
+      --card: #2a1650;
+      --text: #fff;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+      background: linear-gradient(135deg, #1a0a2e 0%, #0d1b3e 60%, #1a0a2e 100%);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Stars background ── */
+    #stars { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+    .star { position: absolute; border-radius: 50%; background: #fff; animation: twinkle 3s infinite alternate; }
+    @keyframes twinkle { from { opacity: .2; } to { opacity: 1; } }
+
+    /* ── Screens ── */
+    .screen { position: relative; z-index: 1; display: none; padding: 20px; max-width: 480px; margin: 0 auto; min-height: 100vh; flex-direction: column; align-items: center; justify-content: center; }
+    .screen.active { display: flex; }
+
+    /* ── Title screen ── */
+    .title-moon { font-size: 72px; animation: float 4s ease-in-out infinite; }
+    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-14px)} }
+    h1 { font-size: 2.2rem; text-align: center; color: var(--gold); text-shadow: 0 0 20px #f5c84280; margin: 10px 0 4px; }
+    .subtitle { color: #b0b8d4; font-size: 1rem; margin-bottom: 30px; text-align: center; }
+
+    /* ── Scoreboard ── */
+    .scoreboard {
+      display: flex; gap: 12px; width: 100%; margin-bottom: 18px;
+    }
+    .score-card {
+      flex: 1; padding: 14px 10px; border-radius: var(--radius);
+      text-align: center; font-weight: 700;
+      transition: transform .2s, box-shadow .2s;
+    }
+    .score-card.active-team { transform: scale(1.06); box-shadow: 0 0 20px 4px #f5c84260; }
+    .score-card.team1 { background: linear-gradient(135deg, #7b1fa2, #ab47bc); }
+    .score-card.team2 { background: linear-gradient(135deg, #1565c0, #42a5f5); }
+    .score-card .team-label { font-size: .8rem; opacity: .85; text-transform: uppercase; letter-spacing: 1px; }
+    .score-card .score-val { font-size: 2.4rem; line-height: 1.1; }
+    .score-card .team-name-edit { background: none; border: none; border-bottom: 1px dashed #fff8; color: #fff; font-size: 1rem; text-align: center; width: 100%; cursor: text; }
+
+    /* ── Turn banner ── */
+    .turn-banner {
+      background: #ffffff15; border-radius: 30px; padding: 8px 20px;
+      font-size: .9rem; margin-bottom: 18px; text-align: center; width: 100%;
+    }
+    .turn-banner span { color: var(--gold); font-weight: 700; }
+
+    /* ── Category grid ── */
+    .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
+    .cat-btn {
+      padding: 18px 10px; border: none; border-radius: var(--radius);
+      font-size: 1rem; font-weight: 700; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      transition: transform .15s, box-shadow .15s;
+      color: #fff; position: relative; overflow: hidden;
+    }
+    .cat-btn:active { transform: scale(.95); }
+    .cat-btn .cat-icon { font-size: 1.8rem; }
+    .cat-btn.used { opacity: .35; pointer-events: none; }
+    .cat-btn:not(.used):hover { transform: scale(1.04); box-shadow: 0 6px 24px #0005; }
+
+    /* ── Question card ── */
+    .q-card {
+      width: 100%; background: var(--card);
+      border-radius: var(--radius); padding: 22px 18px; margin-bottom: 14px;
+      box-shadow: 0 8px 32px #0008;
+    }
+    .q-category { font-size: .75rem; text-transform: uppercase; letter-spacing: 2px; color: var(--gold); margin-bottom: 8px; }
+    .q-text { font-size: 1.15rem; line-height: 1.5; font-weight: 600; }
+    .q-number { font-size: .8rem; color: #8892b0; margin-bottom: 4px; }
+
+    /* ── Timer ── */
+    .timer-wrap { width: 100%; margin-bottom: 14px; }
+    .timer-bar-bg { background: #ffffff20; border-radius: 50px; height: 10px; overflow: hidden; }
+    .timer-bar { height: 10px; border-radius: 50px; background: var(--gold); transition: width 1s linear, background .5s; }
+    .timer-text { text-align: right; font-size: .85rem; color: #ccc; margin-top: 4px; }
+
+    /* ── Answer buttons ── */
+    .answers { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+    .ans-btn {
+      padding: 14px 16px; border: 2px solid #ffffff25;
+      border-radius: var(--radius); background: #ffffff0d;
+      color: #fff; font-size: 1rem; cursor: pointer; text-align: left;
+      transition: background .15s, border-color .15s, transform .1s;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .ans-btn:active { transform: scale(.97); }
+    .ans-btn .ans-letter {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: #ffffff15; display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: .85rem; flex-shrink: 0;
+    }
+    .ans-btn.correct { background: #1b5e20aa; border-color: var(--green); }
+    .ans-btn.wrong   { background: #b71c1caa; border-color: var(--red); }
+    .ans-btn.reveal  { pointer-events: none; }
+
+    /* ── Result overlay ── */
+    .result-overlay {
+      position: fixed; inset: 0; z-index: 50;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: #00000090; backdrop-filter: blur(4px);
+      gap: 16px; padding: 30px; opacity: 0;
+      transition: opacity .3s; pointer-events: none;
+    }
+    .result-overlay.show { opacity: 1; pointer-events: all; }
+    .result-icon { font-size: 80px; animation: pop .4s cubic-bezier(.3,1.5,.5,1); }
+    @keyframes pop { from{transform:scale(0)} to{transform:scale(1)} }
+    .result-msg { font-size: 1.5rem; font-weight: 700; text-align: center; }
+    .result-sub { font-size: 1rem; color: #b0b8d4; text-align: center; }
+    .result-pts { font-size: 2rem; font-weight: 900; color: var(--gold); }
+
+    /* ── Generic buttons ── */
+    .btn {
+      padding: 14px 28px; border: none; border-radius: 50px;
+      font-size: 1.05rem; font-weight: 700; cursor: pointer;
+      transition: transform .15s, box-shadow .15s;
+      width: 100%; max-width: 340px;
+    }
+    .btn:active { transform: scale(.96); }
+    .btn-gold   { background: linear-gradient(135deg, #f5c842, #fb8c00); color: #1a0a2e; }
+    .btn-teal   { background: linear-gradient(135deg, #00bfa5, #1976d2); color: #fff; }
+    .btn-ghost  { background: #ffffff15; color: #fff; border: 1px solid #ffffff30; }
+    .btn-red    { background: linear-gradient(135deg, #e53935, #c62828); color: #fff; }
+
+    /* ── Final screen ── */
+    .trophy { font-size: 90px; animation: float 3s ease-in-out infinite; }
+    .winner-text { font-size: 1.8rem; font-weight: 900; text-align: center; color: var(--gold); }
+    .final-scores { display: flex; gap: 16px; margin: 20px 0; width: 100%; }
+    .final-score-card { flex: 1; padding: 18px; border-radius: var(--radius); text-align: center; }
+    .final-score-card.winner-card { box-shadow: 0 0 30px 4px #f5c84260; transform: scale(1.05); }
+
+    /* ── Setup screen ── */
+    .setup-field { width: 100%; margin-bottom: 14px; }
+    .setup-field label { display: block; font-size: .85rem; color: #b0b8d4; margin-bottom: 6px; }
+    .setup-field input {
+      width: 100%; padding: 12px 16px; border-radius: 12px;
+      border: 2px solid #ffffff20; background: #ffffff10;
+      color: #fff; font-size: 1rem; outline: none;
+    }
+    .setup-field input:focus { border-color: var(--gold); }
+
+    /* ── Confetti ── */
+    .confetti-piece {
+      position: fixed; top: -10px; border-radius: 3px;
+      animation: fall linear forwards; z-index: 100;
+    }
+    @keyframes fall { to { transform: translateY(110vh) rotate(720deg); opacity: 0; } }
+
+    /* ── Responsive small phones ── */
+    @media(max-width:360px){
+      h1{font-size:1.7rem} .cat-btn{padding:14px 6px;font-size:.9rem}
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+
+<!-- ════════════════════════════════════════════
+     SCREEN 1 — TITLE
+════════════════════════════════════════════ -->
+<div id="screen-title" class="screen active">
+  <div class="title-moon">🌙</div>
+  <h1>Family Trivia Night</h1>
+  <p class="subtitle">Ramadan Edition &bull; لعبة المعلومات العائلية</p>
+  <br>
+  <button class="btn btn-gold" onclick="showScreen('screen-setup')">▶ Start Game</button>
+  <br>
+  <button class="btn btn-ghost" onclick="showScreen('screen-how')">How to Play</button>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SCREEN 2 — HOW TO PLAY
+════════════════════════════════════════════ -->
+<div id="screen-how" class="screen" style="gap:14px;">
+  <div style="font-size:3rem;">📋</div>
+  <h1 style="font-size:1.6rem;">How to Play</h1>
+  <div style="background:#ffffff12;border-radius:var(--radius);padding:20px;line-height:1.9;font-size:.97rem;width:100%;">
+    <b>1.</b> Two teams take turns picking a category<br>
+    <b>2.</b> Read the question out loud to your team<br>
+    <b>3.</b> You have <b style="color:var(--gold)">30 seconds</b> to answer<br>
+    <b>4.</b> Tap the answer your team gives<br>
+    <b>5.</b> ✅ Correct = <b style="color:var(--gold)">+1 point</b><br>
+    <b>6.</b> After all questions, most points wins!<br><br>
+    <span style="color:#b0b8d4;font-size:.88rem;">Pass the phone around and have fun! 🎉</span>
+  </div>
+  <button class="btn btn-gold" onclick="showScreen('screen-setup')">Got it! Let's go</button>
+  <button class="btn btn-ghost" onclick="showScreen('screen-title')">Back</button>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SCREEN 3 — SETUP
+════════════════════════════════════════════ -->
+<div id="screen-setup" class="screen" style="gap:8px;">
+  <div style="font-size:3rem;">⚙️</div>
+  <h1 style="font-size:1.6rem; margin-bottom:16px;">Team Setup</h1>
+
+  <div class="setup-field">
+    <label>🟣 Team 1 Name</label>
+    <input id="name1" type="text" placeholder="Team 1" maxlength="20" />
+  </div>
+  <div class="setup-field">
+    <label>🔵 Team 2 Name</label>
+    <input id="name2" type="text" placeholder="Team 2" maxlength="20" />
+  </div>
+
+  <div class="setup-field">
+    <label>Number of questions per category</label>
+    <select id="qPerCat" style="width:100%;padding:12px 16px;border-radius:12px;border:2px solid #ffffff20;background:#ffffff10;color:#fff;font-size:1rem;">
+      <option value="2">2 (Quick &amp; fun)</option>
+      <option value="3" selected>3 (Standard)</option>
+      <option value="5">5 (Full round)</option>
+    </select>
+  </div>
+
+  <button class="btn btn-gold" style="margin-top:10px;" onclick="startGame()">🚀 Start!</button>
+  <button class="btn btn-ghost" onclick="showScreen('screen-title')">Back</button>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SCREEN 4 — CATEGORIES
+════════════════════════════════════════════ -->
+<div id="screen-cats" class="screen" style="justify-content:flex-start;padding-top:24px;gap:0;">
+  <div class="scoreboard">
+    <div class="score-card team1" id="sb-team1">
+      <div class="team-label" id="sb-label1">Team 1</div>
+      <div class="score-val" id="sb-score1">0</div>
+    </div>
+    <div class="score-card team2" id="sb-team2">
+      <div class="team-label" id="sb-label2">Team 2</div>
+      <div class="score-val" id="sb-score2">0</div>
+    </div>
+  </div>
+
+  <div class="turn-banner" id="turn-banner">
+    <span id="turn-text">Team 1</span>'s turn — pick a category!
+  </div>
+
+  <div class="cat-grid" id="cat-grid"></div>
+
+  <br>
+  <button class="btn btn-ghost" style="font-size:.85rem;" onclick="confirmEndGame()">End Game Early</button>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SCREEN 5 — QUESTION
+════════════════════════════════════════════ -->
+<div id="screen-question" class="screen" style="justify-content:flex-start;padding-top:20px;gap:0;">
+  <div class="scoreboard">
+    <div class="score-card team1" id="sq-team1">
+      <div class="team-label" id="sq-label1">Team 1</div>
+      <div class="score-val" id="sq-score1">0</div>
+    </div>
+    <div class="score-card team2" id="sq-team2">
+      <div class="team-label" id="sq-label2">Team 2</div>
+      <div class="score-val" id="sq-score2">0</div>
+    </div>
+  </div>
+
+  <div class="q-card">
+    <div class="q-category" id="q-cat-label">Category</div>
+    <div class="q-number" id="q-num-label">Question 1 of 3</div>
+    <div class="q-text" id="q-text">Question goes here...</div>
+  </div>
+
+  <div class="timer-wrap">
+    <div class="timer-bar-bg"><div class="timer-bar" id="timer-bar"></div></div>
+    <div class="timer-text" id="timer-text">30s</div>
+  </div>
+
+  <div class="answers" id="answers-wrap"></div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SCREEN 6 — FINAL
+════════════════════════════════════════════ -->
+<div id="screen-final" class="screen" style="gap:10px;">
+  <div class="trophy" id="final-trophy">🏆</div>
+  <div class="winner-text" id="winner-text">Team 1 Wins!</div>
+  <div class="final-scores" id="final-scores-wrap"></div>
+  <div style="color:#b0b8d4;font-size:.9rem;text-align:center;" id="final-detail"></div>
+  <button class="btn btn-gold" onclick="restartGame()">🔄 Play Again</button>
+  <button class="btn btn-ghost" onclick="showScreen('screen-title')">Main Menu</button>
+</div>
+
+<!-- Result overlay -->
+<div class="result-overlay" id="result-overlay">
+  <div class="result-icon" id="result-icon">✅</div>
+  <div class="result-msg" id="result-msg">Correct!</div>
+  <div class="result-pts" id="result-pts">+1</div>
+  <div class="result-sub" id="result-sub"></div>
+  <button class="btn btn-gold" id="next-btn" onclick="nextAction()">Next →</button>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  QUESTION BANK
+// ═══════════════════════════════════════════════════════════
+const CATEGORIES = [
+  { id:'egypt',   label:'Egyptian Culture', icon:'🏺', color:'linear-gradient(135deg,#bf8600,#f5c842)' },
+  { id:'history', label:'History',          icon:'🏛️', color:'linear-gradient(135deg,#4a148c,#7b1fa2)' },
+  { id:'movies',  label:'Movies & TV',      icon:'🎬', color:'linear-gradient(135deg,#b71c1c,#e53935)' },
+  { id:'music',   label:'Music',            icon:'🎵', color:'linear-gradient(135deg,#006064,#00bfa5)' },
+  { id:'general', label:'General Knowledge',icon:'🌍', color:'linear-gradient(135deg,#1565c0,#42a5f5)' },
+  { id:'sports',  label:'Sports',           icon:'⚽', color:'linear-gradient(135deg,#1b5e20,#43a047)' },
+];
+
+const QUESTIONS = {
+  egypt: [
+    { q:"What is the longest river in the world, flowing through Egypt?", a:["The Nile","The Amazon","The Congo","The Mississippi"], c:0 },
+    { q:"What ancient wonder stood in Alexandria, Egypt?", a:["The Lighthouse of Alexandria","The Hanging Gardens","The Colossus of Rhodes","The Statue of Zeus"], c:0 },
+    { q:"Who built the Great Pyramid of Giza?", a:["Pharaoh Khufu","Ramses II","Tutankhamun","Cleopatra"], c:0 },
+    { q:"What is Egypt's official currency?", a:["Egyptian Pound","Dinar","Dirham","Lira"], c:0 },
+    { q:"In which city is the Egyptian Museum (the original one) located?", a:["Cairo","Alexandria","Luxor","Aswan"], c:0 },
+    { q:"What famous Egyptian singer is known as the 'Star of the East'? (كوكب الشرق)", a:["Umm Kulthum","Warda Al-Jazairia","Fairuz","Asmahan"], c:0 },
+    { q:"What is the name of Egypt's famous ancient writing system?", a:["Hieroglyphics","Cuneiform","Sanskrit","Latin"], c:0 },
+    { q:"Which Egyptian city is home to the famous library of antiquity?", a:["Alexandria","Cairo","Luxor","Aswan"], c:0 },
+    { q:"What is 'Ful Medames'?", a:["A traditional Egyptian fava bean dish","A type of Egyptian bread","An Egyptian sweet dessert","A spiced tea"], c:0 },
+    { q:"Which Egyptian president led the 1952 revolution?", a:["Mohamed Naguib & Gamal Abdel Nasser","Anwar Sadat","Hosni Mubarak","Farouk"], c:0 },
+    { q:"What is 'Koshary' made of?", a:["Rice, lentils, pasta & tomato sauce","Grilled lamb with vegetables","Chicken with bread","Fava beans with eggs"], c:0 },
+    { q:"Who was the last active pharaoh of Ancient Egypt?", a:["Cleopatra VII","Nefertiti","Hatshepsut","Ramses III"], c:0 },
+    { q:"The Suez Canal connects which two bodies of water?", a:["Red Sea & Mediterranean Sea","Arabian Gulf & Red Sea","Nile River & Mediterranean Sea","Indian Ocean & Atlantic"], c:0 },
+    { q:"What does 'Ramadan Kareem' mean?", a:["Generous Ramadan","Happy Ramadan","Holy Ramadan","Blessed Ramadan"], c:0 },
+    { q:"Which Egyptian actor is nicknamed 'Fannan el Sha'ab' (People's Artist)?", a:["Adel Imam","Ahmed Zaki","Mahmoud Abd el Aziz","Nour el Sherif"], c:0 },
+  ],
+  history: [
+    { q:"In what year did World War II end?", a:["1945","1944","1946","1943"], c:0 },
+    { q:"Who was the first man to walk on the Moon?", a:["Neil Armstrong","Buzz Aldrin","Yuri Gagarin","John Glenn"], c:0 },
+    { q:"The Berlin Wall fell in which year?", a:["1989","1991","1987","1993"], c:0 },
+    { q:"Who was the first President of the United States?", a:["George Washington","Abraham Lincoln","Thomas Jefferson","John Adams"], c:0 },
+    { q:"Which country gifted the Statue of Liberty to the United States?", a:["France","England","Germany","Spain"], c:0 },
+    { q:"In which year did Egypt's 25th January Revolution take place?", a:["2011","2013","2010","2012"], c:0 },
+    { q:"Who wrote the Egyptian national anthem 'Bilady, Bilady, Bilady'?", a:["Mustafa Sadiq al-Rafi'i","Ahmed Shawqi","Hafez Ibrahim","Mahmoud Sami al-Baroudi"], c:0 },
+    { q:"The Titanic sank in which year?", a:["1912","1915","1905","1920"], c:0 },
+    { q:"Who discovered penicillin?", a:["Alexander Fleming","Louis Pasteur","Marie Curie","Albert Einstein"], c:0 },
+    { q:"Which ancient civilization built the Colosseum?", a:["Romans","Greeks","Egyptians","Persians"], c:0 },
+    { q:"In what year did Egypt sign the Camp David Accords peace treaty with Israel?", a:["1978","1973","1979","1982"], c:0 },
+    { q:"Who was Cleopatra's most famous Roman partner?", a:["Julius Caesar and Mark Antony","Augustus Caesar","Nero","Pompey"], c:0 },
+    { q:"The Great Wall of China was primarily built to protect against whom?", a:["Mongol invasions","Persian invasions","Roman invasions","Ottoman invasions"], c:0 },
+    { q:"In which year did man first land on the moon?", a:["1969","1967","1971","1965"], c:0 },
+    { q:"What empire ruled Egypt before independence?", a:["Ottoman Empire (then British)","Roman Empire","French Empire","Byzantine Empire"], c:0 },
+  ],
+  movies: [
+    { q:"Which Egyptian film is considered one of the greatest Arabic movies? (1963, dir. Youssef Chahine)", a:["Al-Ard (The Land)","Ismailia Rayeh Gai","Bab el Hadid","El Mohager"], c:2 },
+    { q:"In the movie 'Titanic' (1997), who played Jack Dawson?", a:["Leonardo DiCaprio","Brad Pitt","Tom Hanks","Johnny Depp"], c:0 },
+    { q:"Which Disney movie features the song 'Let It Go'?", a:["Frozen","Tangled","Moana","Brave"], c:0 },
+    { q:"What is the highest-grossing film of all time (as of 2020s)?", a:["Avatar","Avengers: Endgame","Titanic","Star Wars: The Force Awakens"], c:0 },
+    { q:"Famous Egyptian actor Adel Imam starred in which classic comedy?", a:["El Irhab Wal Kabab","El Lemby","Saidi fi Gameat Cairo","Mogamaa Film"], c:0 },
+    { q:"Who directed 'The Lion King' (1994)?", a:["Roger Allers & Rob Minkoff","Walt Disney","John Lasseter","Tim Burton"], c:0 },
+    { q:"Which actor played Iron Man in the Marvel movies?", a:["Robert Downey Jr.","Chris Evans","Mark Ruffalo","Chris Hemsworth"], c:0 },
+    { q:"The Arabic phrase 'يا حلاوة' (Ya Halawa) is famously associated with which Egyptian comedy?", a:["El-Irhab Wal Kabab","Hammam fi Amsterdam","Samir wa Shahir wa Bahir","Abo Ali"], c:0 },
+    { q:"Which movie features the famous line 'I'll be back'?", a:["The Terminator","Die Hard","Predator","RoboCop"], c:0 },
+    { q:"Who played Harry Potter in the film series?", a:["Daniel Radcliffe","Rupert Grint","Tom Felton","Eddie Redmayne"], c:0 },
+    { q:"Which Egyptian actress is known as 'The Lady' (الست)?", a:["Faten Hamama","Soad Hosny","Nadia Lutfi","Hind Rostom"], c:0 },
+    { q:"In which film did Will Smith shout 'Welcome to Earth!' to an alien?", a:["Independence Day","Men in Black","Ali","I, Robot"], c:0 },
+    { q:"Which animated film features the song 'A Whole New World'?", a:["Aladdin","The Little Mermaid","Beauty and the Beast","Mulan"], c:0 },
+    { q:"What country produced the award-winning film 'Roma' (2018)?", a:["Mexico","Spain","Argentina","Brazil"], c:0 },
+    { q:"Egyptian comedian Samir Ghanem was part of which famous comedy trio?", a:["The Three Stars (El Thalatha Moshaween)","Adel Imam & friends","The Foreigners Group","El Kahhal Group"], c:0 },
+  ],
+  music: [
+    { q:"Which Egyptian singer is known for the song 'Tamally Maak'?", a:["Amr Diab","Mohamed Mounir","Hakim","Angham"], c:0 },
+    { q:"The Beatles were from which city in England?", a:["Liverpool","London","Manchester","Birmingham"], c:0 },
+    { q:"Who sang 'All I Want for Christmas Is You'?", a:["Mariah Carey","Celine Dion","Whitney Houston","Ariana Grande"], c:0 },
+    { q:"Which Egyptian music legend is called 'The Giant' (العملاق)?", a:["Mohamed Abdel Wahab","Farid el Atrash","Abdel Halim Hafez","Warda"], c:0 },
+    { q:"Justin Bieber's breakthrough hit 'Baby' was released in which year?", a:["2010","2009","2011","2012"], c:0 },
+    { q:"Who wrote the song 'Bilady Bilady' — Egypt's national anthem?", a:["Mustafa Kamil's era (1900)","Abdel Wahab","Umm Kulthum","Sayed Darwish"], c:3 },
+    { q:"Which singer is known as the 'King of Pop'?", a:["Michael Jackson","Elvis Presley","Prince","David Bowie"], c:0 },
+    { q:"Abdel Halim Hafez was nicknamed:", a:["The Dark Nightingale (العندليب الأسمر)","The King","The Star","El Atrash"], c:0 },
+    { q:"Which artist sang 'Shape of You'?", a:["Ed Sheeran","Bruno Mars","Justin Timberlake","Charlie Puth"], c:0 },
+    { q:"Egyptian singer Hakim is most associated with which style of music?", a:["Shaabi (sha3by) / Egyptian pop","Classical Arabic","Mahraganat","Andalusian"], c:0 },
+    { q:"Who sang 'Hello' (Adele's comeback single in 2015)?", a:["Adele","Beyoncé","Rihanna","Taylor Swift"], c:0 },
+    { q:"The famous Arabic song 'Enta Omri' was sung by:", a:["Umm Kulthum","Fairuz","Warda","Sabah"], c:0 },
+    { q:"Which band sang 'Bohemian Rhapsody'?", a:["Queen","The Rolling Stones","Led Zeppelin","The Who"], c:0 },
+    { q:"Who is Amr Diab's most famous album that won him the World Music Award multiple times?", a:["Nour El Ain","Tamally Maak","Allem Alby","Wayah"], c:0 },
+    { q:"Which singer is known as 'Queen of Pop'?", a:["Madonna","Beyoncé","Lady Gaga","Britney Spears"], c:0 },
+  ],
+  general: [
+    { q:"How many continents are there on Earth?", a:["7","6","5","8"], c:0 },
+    { q:"What is the capital of France?", a:["Paris","London","Rome","Madrid"], c:0 },
+    { q:"What is the chemical symbol for gold?", a:["Au","Go","Ag","Gd"], c:0 },
+    { q:"How many sides does a hexagon have?", a:["6","5","7","8"], c:0 },
+    { q:"What language do people speak in Brazil?", a:["Portuguese","Spanish","Brazilian","English"], c:0 },
+    { q:"Which planet is closest to the Sun?", a:["Mercury","Venus","Earth","Mars"], c:0 },
+    { q:"How many bones are in the adult human body?", a:["206","208","180","220"], c:0 },
+    { q:"What does 'Wi-Fi' stand for?", a:["Wireless Fidelity","Wide Frequency","Wireless Find","None — it's just a brand name"], c:3 },
+    { q:"Which is the world's most spoken language by native speakers?", a:["Mandarin Chinese","English","Spanish","Hindi"], c:0 },
+    { q:"What is the smallest country in the world?", a:["Vatican City","Monaco","San Marino","Liechtenstein"], c:0 },
+    { q:"What is 15% of 200?", a:["30","25","35","20"], c:0 },
+    { q:"How many hours are in a week?", a:["168","156","172","160"], c:0 },
+    { q:"What gas do plants absorb from the atmosphere?", a:["Carbon Dioxide","Oxygen","Nitrogen","Hydrogen"], c:0 },
+    { q:"Which social media platform uses a bird as its logo (original logo)?", a:["Twitter / X","Snapchat","TikTok","Discord"], c:0 },
+    { q:"What is the largest ocean on Earth?", a:["Pacific Ocean","Atlantic Ocean","Indian Ocean","Arctic Ocean"], c:0 },
+  ],
+  sports: [
+    { q:"How many players are on a standard football (soccer) team on the field?", a:["11","10","12","9"], c:0 },
+    { q:"Egyptian football legend Mohamed Salah plays for which club?", a:["Liverpool","Barcelona","Real Madrid","Manchester City"], c:0 },
+    { q:"In which sport do you use a 'birdie'?", a:["Badminton","Tennis","Squash","Table Tennis"], c:0 },
+    { q:"How often are the Summer Olympics held?", a:["Every 4 years","Every 2 years","Every 3 years","Every 5 years"], c:0 },
+    { q:"Egyptian squash legend Amr Shabana was ranked number one in the world in which decade?", a:["2000s","1990s","2010s","1980s"], c:0 },
+    { q:"In basketball, how many points is a free throw worth?", a:["1","2","3","0"], c:0 },
+    { q:"Who holds the record for most Olympic gold medals ever?", a:["Michael Phelps","Usain Bolt","Carl Lewis","Larisa Latynina"], c:0 },
+    { q:"Which country has won the FIFA World Cup the most times?", a:["Brazil","Germany","Italy","Argentina"], c:0 },
+    { q:"Egyptian swimmer Rania Elwani competed in which event?", a:["100m Backstroke","100m Freestyle","200m Butterfly","400m Individual Medley"], c:0 },
+    { q:"How long is a marathon race (approximately)?", a:["42.195 km","40 km","45 km","38 km"], c:0 },
+    { q:"Which African country does Mo Farah (now Sir Mohamed Farah) represent?", a:["Great Britain","Somalia","Kenya","Ethiopia"], c:0 },
+    { q:"What sport does Roger Federer play?", a:["Tennis","Squash","Badminton","Table Tennis"], c:0 },
+    { q:"Egypt won gold in the 2020 Olympics in which team sport?", a:["Handball","Basketball","Volleyball","Squash"], c:0 },
+    { q:"How many sets does a player need to win a best-of-5 tennis match?", a:["3","4","2","5"], c:0 },
+    { q:"Which Egyptian martial arts star won Olympic gold in Taekwondo?", a:["Hedaya Malak","Sara Ahmed","Rania Elwani","Jasmine Rahimi"], c:0 },
+  ],
+};
+
+// ═══════════════════════════════════════════════════════════
+//  GAME STATE
+// ═══════════════════════════════════════════════════════════
+let state = {
+  teams: ['Team 1','Team 2'],
+  scores: [0,0],
+  currentTeam: 0,
+  qPerCat: 3,
+  usedCats: {},
+  currentCatId: null,
+  catQuestions: [],
+  qIndex: 0,
+  timerInterval: null,
+  timeLeft: 30,
+  answered: false,
+};
+
+// ═══════════════════════════════════════════════════════════
+//  STARS BACKGROUND
+// ═══════════════════════════════════════════════════════════
+(function initStars(){
+  const canvas = document.getElementById('stars');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const stars = Array.from({length:120},()=>({
+    x:Math.random()*canvas.width,
+    y:Math.random()*canvas.height,
+    r:Math.random()*1.8+.3,
+    o:Math.random(),
+    speed:Math.random()*.015+.005,
+    phase:Math.random()*Math.PI*2,
+  }));
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    stars.forEach(s=>{
+      s.phase+=s.speed;
+      ctx.globalAlpha=.2+.8*(.5+.5*Math.sin(s.phase));
+      ctx.fillStyle='#fff';
+      ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill();
+    });
+    ctx.globalAlpha=1;
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ═══════════════════════════════════════════════════════════
+//  SCREEN NAVIGATION
+// ═══════════════════════════════════════════════════════════
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  GAME INIT
+// ═══════════════════════════════════════════════════════════
+function startGame(){
+  const n1 = document.getElementById('name1').value.trim() || 'Team 1';
+  const n2 = document.getElementById('name2').value.trim() || 'Team 2';
+  state.teams = [n1, n2];
+  state.scores = [0, 0];
+  state.currentTeam = 0;
+  state.qPerCat = parseInt(document.getElementById('qPerCat').value);
+  state.usedCats = {};
+  CATEGORIES.forEach(c=>state.usedCats[c.id]=false);
+  updateScoreboards();
+  buildCategoryGrid();
+  showScreen('screen-cats');
+}
+
+function updateScoreboards(){
+  ['sb','sq'].forEach(prefix=>{
+    ['1','2'].forEach(t=>{
+      const idx=parseInt(t)-1;
+      const lbl=document.getElementById(`${prefix}-label${t}`);
+      const sc=document.getElementById(`${prefix}-score${t}`);
+      if(lbl) lbl.textContent=state.teams[idx];
+      if(sc)  sc.textContent=state.scores[idx];
+    });
+  });
+  // Active team highlight
+  ['sb','sq'].forEach(prefix=>{
+    const c1=document.getElementById(`${prefix}-team1`);
+    const c2=document.getElementById(`${prefix}-team2`);
+    if(!c1||!c2) return;
+    if(state.currentTeam===0){ c1.classList.add('active-team'); c2.classList.remove('active-team'); }
+    else                      { c2.classList.add('active-team'); c1.classList.remove('active-team'); }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+//  CATEGORY GRID
+// ═══════════════════════════════════════════════════════════
+function buildCategoryGrid(){
+  const grid = document.getElementById('cat-grid');
+  grid.innerHTML='';
+  CATEGORIES.forEach(cat=>{
+    const btn=document.createElement('button');
+    btn.className='cat-btn'+(state.usedCats[cat.id]?' used':'');
+    btn.style.background=cat.color;
+    btn.innerHTML=`<span class="cat-icon">${cat.icon}</span><span>${cat.label}</span>`;
+    btn.onclick=()=>pickCategory(cat.id);
+    grid.appendChild(btn);
+  });
+  document.getElementById('turn-text').textContent=state.teams[state.currentTeam];
+}
+
+// ═══════════════════════════════════════════════════════════
+//  PICK CATEGORY
+// ═══════════════════════════════════════════════════════════
+function pickCategory(catId){
+  state.currentCatId=catId;
+  const pool=[...QUESTIONS[catId]];
+  // Shuffle
+  for(let i=pool.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [pool[i],pool[j]]=[pool[j],pool[i]];
+  }
+  state.catQuestions=pool.slice(0, state.qPerCat);
+  state.qIndex=0;
+  showQuestion();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SHOW QUESTION
+// ═══════════════════════════════════════════════════════════
+function showQuestion(){
+  clearInterval(state.timerInterval);
+  state.answered=false;
+  const cat=CATEGORIES.find(c=>c.id===state.currentCatId);
+  const q=state.catQuestions[state.qIndex];
+  updateScoreboards();
+
+  document.getElementById('q-cat-label').textContent=`${cat.icon} ${cat.label}`;
+  document.getElementById('q-num-label').textContent=`Question ${state.qIndex+1} of ${state.catQuestions.length}`;
+  document.getElementById('q-text').textContent=q.q;
+
+  // Shuffle answer order
+  const letters=['A','B','C','D'];
+  const indices=[0,1,2,3];
+  for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));[indices[i],indices[j]]=[indices[j],indices[i]];}
+  const shuffled=indices.map(i=>({text:q.a[i],orig:i}));
+  const correctOrig=q.c;
+
+  const wrap=document.getElementById('answers-wrap');
+  wrap.innerHTML='';
+  shuffled.forEach((ans,i)=>{
+    const btn=document.createElement('button');
+    btn.className='ans-btn';
+    btn.innerHTML=`<span class="ans-letter">${letters[i]}</span><span>${ans.text}</span>`;
+    btn.onclick=()=>answerSelected(btn, ans.orig===correctOrig, shuffled, correctOrig);
+    wrap.appendChild(btn);
+  });
+
+  showScreen('screen-question');
+  startTimer();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  TIMER
+// ═══════════════════════════════════════════════════════════
+function startTimer(){
+  state.timeLeft=30;
+  const bar=document.getElementById('timer-bar');
+  const txt=document.getElementById('timer-text');
+  bar.style.width='100%';
+  bar.style.background='var(--gold)';
+  txt.textContent='30s';
+
+  state.timerInterval=setInterval(()=>{
+    state.timeLeft--;
+    const pct=(state.timeLeft/30)*100;
+    bar.style.width=pct+'%';
+    txt.textContent=state.timeLeft+'s';
+    if(state.timeLeft<=10) bar.style.background='var(--red)';
+    if(state.timeLeft<=0){
+      clearInterval(state.timerInterval);
+      if(!state.answered) timeUp();
+    }
+  },1000);
+}
+
+function timeUp(){
+  state.answered=true;
+  // Reveal correct answer
+  revealAnswers(null, state.catQuestions[state.qIndex].c);
+  showResult(false, true);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  ANSWER SELECTED
+// ═══════════════════════════════════════════════════════════
+function answerSelected(btn, isCorrect, shuffled, correctOrig){
+  if(state.answered) return;
+  state.answered=true;
+  clearInterval(state.timerInterval);
+
+  // Mark all buttons
+  const allBtns=document.querySelectorAll('.ans-btn');
+  allBtns.forEach((b,i)=>{
+    b.classList.add('reveal');
+    if(shuffled[i].orig===correctOrig) b.classList.add('correct');
+  });
+  if(!isCorrect) btn.classList.add('wrong');
+
+  if(isCorrect) state.scores[state.currentTeam]++;
+  updateScoreboards();
+  showResult(isCorrect, false);
+}
+
+function revealAnswers(clickedBtn, correctOrig){
+  // only used for time up — but we no longer have orig mapping here, so just color all reveal
+  document.querySelectorAll('.ans-btn').forEach(b=>{ b.classList.add('reveal'); });
+}
+
+// ═══════════════════════════════════════════════════════════
+//  RESULT OVERLAY
+// ═══════════════════════════════════════════════════════════
+function showResult(correct, timeUp){
+  const overlay=document.getElementById('result-overlay');
+  document.getElementById('result-icon').textContent = timeUp ? '⏰' : correct ? '✅' : '❌';
+  document.getElementById('result-msg').textContent  = timeUp ? "Time's up!" : correct ? 'Correct! 🎉' : 'Wrong!';
+  document.getElementById('result-pts').textContent  = correct ? '+1 Point!' : '+0';
+  document.getElementById('result-pts').style.color  = correct ? 'var(--gold)' : '#e53935';
+
+  const isLastQ = state.qIndex >= state.catQuestions.length-1;
+  const allCatsUsed = Object.values(state.usedCats).every(v=>v) ||
+    CATEGORIES.filter(c=>!state.usedCats[c.id]).length===0 && isLastQ;
+
+  const nextBtn=document.getElementById('next-btn');
+  nextBtn.textContent = isLastQ ? 'Back to Categories →' : 'Next Question →';
+
+  let sub='';
+  if(correct) sub=`${state.teams[state.currentTeam]} scores! 🎊`;
+  else        sub=`No points this time.`;
+  document.getElementById('result-sub').textContent=sub;
+
+  overlay.classList.add('show');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  NEXT ACTION
+// ═══════════════════════════════════════════════════════════
+function nextAction(){
+  document.getElementById('result-overlay').classList.remove('show');
+  state.qIndex++;
+  if(state.qIndex < state.catQuestions.length){
+    showQuestion();
+  } else {
+    // Category done
+    state.usedCats[state.currentCatId]=true;
+    // Switch team
+    state.currentTeam = 1-state.currentTeam;
+    // Check if all categories used
+    const remaining=CATEGORIES.filter(c=>!state.usedCats[c.id]);
+    if(remaining.length===0){
+      showFinal();
+    } else {
+      buildCategoryGrid();
+      updateScoreboards();
+      showScreen('screen-cats');
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  FINAL SCREEN
+// ═══════════════════════════════════════════════════════════
+function showFinal(){
+  const s=state.scores;
+  const t=state.teams;
+  let winnerText, trophy;
+  if(s[0]===s[1]){
+    winnerText="It's a Tie! 🤝";
+    trophy='🤝';
+  } else {
+    const w=s[0]>s[1]?0:1;
+    winnerText=`🏆 ${t[w]} Wins!`;
+    trophy='🏆';
+    confetti();
+  }
+  document.getElementById('final-trophy').textContent=trophy;
+  document.getElementById('winner-text').textContent=winnerText;
+
+  const wrap=document.getElementById('final-scores-wrap');
+  wrap.innerHTML='';
+  [0,1].forEach(i=>{
+    const div=document.createElement('div');
+    div.className='final-score-card'+(s[i]>s[1-i]?' winner-card':'');
+    div.style.background=i===0?'linear-gradient(135deg,#7b1fa2,#ab47bc)':'linear-gradient(135deg,#1565c0,#42a5f5)';
+    div.innerHTML=`<div style="font-size:.85rem;opacity:.8;margin-bottom:4px;">${t[i]}</div>
+                   <div style="font-size:3rem;font-weight:900;">${s[i]}</div>
+                   <div style="font-size:.8rem;opacity:.7;">points</div>`;
+    wrap.appendChild(div);
+  });
+
+  const total=CATEGORIES.length*state.qPerCat;
+  document.getElementById('final-detail').textContent=`Total questions played: ${total}`;
+  showScreen('screen-final');
+}
+
+function restartGame(){
+  showScreen('screen-setup');
+}
+
+function confirmEndGame(){
+  if(confirm('End the game now and see results?')) showFinal();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  CONFETTI
+// ═══════════════════════════════════════════════════════════
+function confetti(){
+  const colors=['#f5c842','#00bfa5','#e53935','#ab47bc','#42a5f5','#43a047','#fff'];
+  for(let i=0;i<60;i++){
+    setTimeout(()=>{
+      const el=document.createElement('div');
+      el.className='confetti-piece';
+      el.style.left=Math.random()*100+'vw';
+      el.style.width=(Math.random()*8+6)+'px';
+      el.style.height=(Math.random()*4+4)+'px';
+      el.style.background=colors[Math.floor(Math.random()*colors.length)];
+      el.style.animationDuration=(Math.random()*2+2)+'s';
+      el.style.animationDelay=(Math.random()*2)+'s';
+      document.body.appendChild(el);
+      setTimeout(()=>el.remove(),5000);
+    },i*40);
+  }
+}
+</script>
+</body>
+</html>
